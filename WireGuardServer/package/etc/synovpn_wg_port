@@ -1,0 +1,5 @@
+[vpn_server_wireguard]
+title="WireGuard Server"
+desc="WireGuard Server (UDP)"
+port_forward="yes"
+dst.ports="51820/udp"

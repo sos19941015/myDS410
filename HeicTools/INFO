@@ -1,0 +1,12 @@
+package="HeicTools"
+version="1.0-0006"
+displayname="HEIC Tools (WASM + Fast Thumb)"
+arch="ppc853x"
+firmware="5.0-4378"
+maintainer="DS410-Custom"
+description="Fast embedded-thumbnail HEIC support for File Station & DS file, plus client-side WASM full-resolution HEIC viewer."
+dsmuidir="ui"
+dsmappname="SYNO.SDS.HeicViewer.Application"
+startable="no"
+reloadui="yes"
+extractsize=10000

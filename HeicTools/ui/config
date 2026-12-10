@@ -1,0 +1,28 @@
+{
+  "HeicViewer.js": {
+    "SYNO.SDS.HeicViewer.Application": {
+      "type": "app",
+      "hidden": true,
+      "allowMultiInstance": true,
+      "allUsers": true,
+      "appWindow": "SYNO.SDS.HeicViewer.MainWindow",
+      "icon": "images/icon_{0}.png",
+      "title": "HEIC 預覽 (WASM)",
+      "fb_extern": [
+        {
+          "multiple": false,
+          "dir": false,
+          "file": ["heic", "heif"],
+          "icon": "images/icon_16.png",
+          "text": "HEIC 預覽 (WASM)",
+          "dbclick": true
+        }
+      ]
+    },
+    "SYNO.SDS.HeicViewer.MainWindow": {
+      "type": "lib",
+      "title": "HEIC 預覽 (WASM)",
+      "icon": "images/icon_{0}.png"
+    }
+  }
+}

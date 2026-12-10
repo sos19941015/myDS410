@@ -1,0 +1,50 @@
+#!/bin/sh
+TARGET="/var/packages/HeicTools/target/bin"
+mkdir -p /usr/local/bin
+ln -sf "${TARGET}/heif-dec" /usr/local/bin/heif-dec
+ln -sf "${TARGET}/heif-dec" /usr/local/bin/heif-convert
+ln -sf "${TARGET}/heif-info" /usr/local/bin/heif-info
+ln -sf "${TARGET}/heic-thumb-dec" /usr/local/bin/heic-thumb-dec
+
+# Hook /usr/syno/bin/convert (and relative symlink convert-thumb -> convert)
+if [ ! -e /usr/syno/bin/convert.heic-orig ] && [ ! -L /usr/syno/bin/convert.heic-orig ]; then
+    if [ -e /usr/syno/bin/convert ] || [ -L /usr/syno/bin/convert ]; then
+        mv /usr/syno/bin/convert /usr/syno/bin/convert.heic-orig
+    fi
+fi
+ln -sf "${TARGET}/heic-convert-wrapper" /usr/syno/bin/convert
+
+# Hook /usr/syno/synoman/webapi/FileStation/file_thumb.cgi
+THUMB_CGI="/usr/syno/synoman/webapi/FileStation/file_thumb.cgi"
+if [ ! -e "${THUMB_CGI}.heic-orig" ] && [ ! -L "${THUMB_CGI}.heic-orig" ]; then
+    if [ -e "${THUMB_CGI}" ] || [ -L "${THUMB_CGI}" ]; then
+        mv "${THUMB_CGI}" "${THUMB_CGI}.heic-orig"
+    fi
+fi
+ln -sf "${TARGET}/heic-thumb-cgi" "${THUMB_CGI}"
+
+# Restore PhotoViewer/config if previously patched by 1.0-0003 so HeicViewer owns HEIC/HEIF
+PV_CFG="/usr/syno/synoman/webman/modules/PhotoViewer/config"
+if [ -f "${PV_CFG}.heic-orig" ]; then
+    mv -f "${PV_CFG}.heic-orig" "${PV_CFG}"
+fi
+
+# Patch WebMan File Station JS to recognize .heic / .heif as images & request thumbnails
+FB_UTIL="/usr/syno/synoman/webman/modules/FileBrowser/FileBrowserUtil.js"
+if [ -f "${FB_UTIL}" ]; then
+    [ ! -f "${FB_UTIL}.heic-orig" ] && cp -p "${FB_UTIL}" "${FB_UTIL}.heic-orig"
+    if ! grep -q 'heic' "${FB_UTIL}"; then
+        sed -i 's/\(ImageFileTypes:"[^"]*\)"/\1,heic,heif"/' "${FB_UTIL}"
+    fi
+fi
+
+FB_JS="/usr/syno/synoman/webman/modules/FileBrowser/FileBrowser.js"
+if [ -f "${FB_JS}" ]; then
+    [ ! -f "${FB_JS}.heic-orig" ] && cp -p "${FB_JS}" "${FB_JS}.heic-orig"
+    if ! grep -q '"heic"' "${FB_JS}"; then
+        sed -i 's/\(defaultSupportExt:\[[^]]*\)\]/\1,"heic","heif"]/g' "${FB_JS}"
+        sed -i 's/fb_extern\[0\]\.file||this\.defaultSupportExt/fb_extern[0].file.concat(["heic","heif"])||this.defaultSupportExt/g' "${FB_JS}"
+    fi
+fi
+
+exit 0

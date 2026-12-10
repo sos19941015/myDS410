@@ -1,0 +1,20 @@
+{
+  "wg.js": {
+    "SYNO.SDS.WireGuard.Instance": {
+      "type": "app",
+      "title": "WireGuard Server",
+      "version": "1.0-0009",
+      "icon": "images/VPNServer_{0}.png",
+      "allowMultiInstance": false,
+      "appWindow": "SYNO.SDS.WireGuard.MainWindow",
+      "depend": [
+        "SYNO.SDS.WireGuard.MainWindow"
+      ]
+    },
+    "SYNO.SDS.WireGuard.MainWindow": {
+      "type": "lib",
+      "title": "WireGuard Server",
+      "icon": "images/VPNServer_{0}.png"
+    }
+  }
+}

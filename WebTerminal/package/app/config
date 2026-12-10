@@ -1,0 +1,20 @@
+{
+  "term.js": {
+    "SYNO.SDS.WebTerminal.Instance": {
+      "type": "app",
+      "title": "Web Terminal",
+      "version": "1.0-0002",
+      "icon": "images/Terminal_{0}.png",
+      "allowMultiInstance": true,
+      "appWindow": "SYNO.SDS.WebTerminal.MainWindow",
+      "depend": [
+        "SYNO.SDS.WebTerminal.MainWindow"
+      ]
+    },
+    "SYNO.SDS.WebTerminal.MainWindow": {
+      "type": "lib",
+      "title": "Web Terminal",
+      "icon": "images/Terminal_{0}.png"
+    }
+  }
+}

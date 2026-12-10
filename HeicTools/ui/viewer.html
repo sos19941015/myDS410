@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>HEIC 預覽 (WASM)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .bar { height: 42px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; }
+  .info { font-size: 13px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btns { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  button { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  button:hover { background: #475569; }
+  button.primary { background: #0284c7; border-color: #0369a1; }
+  button.primary:hover { background: #0369a1; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .stage { width: 100%; height: calc(100% - 42px); overflow: auto; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  canvas { max-width: 100%; max-height: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: #020617; }
+  canvas.actual { max-width: none; max-height: none; }
+  .status { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15,23,42,0.9); border: 1px solid #334155; padding: 14px 20px; border-radius: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="info" id="info">準備載入...</div>
+  <div class="btns">
+    <button id="btnFit" disabled>符合視窗</button>
+    <button id="btnActual" disabled>1:1 原圖</button>
+    <button id="btnSave" class="primary" disabled>下載 JPG</button>
+  </div>
+</div>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="status" id="status">正在從 NAS 下載原始 HEIC...</div>
+</div>
+<script src="libheif-bundle.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var filePath = params.get("path") || "";
+  var fileName = params.get("name") || "image.heic";
+  var token = params.get("SynoToken") || "";
+  var infoEl = document.getElementById("info");
+  var statusEl = document.getElementById("status");
+  var cv = document.getElementById("cv");
+  var btnFit = document.getElementById("btnFit");
+  var btnActual = document.getElementById("btnActual");
+  var btnSave = document.getElementById("btnSave");
+
+  btnFit.onclick = function () { cv.classList.remove("actual"); };
+  btnActual.onclick = function () { cv.classList.add("actual"); };
+  btnSave.onclick = function () {
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName.replace(/\.(heic|heif)$/i, "") + ".jpg";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+    }, "image/jpeg", 0.92);
+  };
+
+  if (!filePath) {
+    statusEl.textContent = "缺少檔案路徑參數 (path)。";
+    return;
+  }
+
+  infoEl.textContent = fileName;
+  var dlUrl = "/webapi/FileStation/file_download.cgi?api=SYNO.FileStation.Download&version=1&method=download&mode=open&path=" +
+              encodeURIComponent(filePath) + (token ? "&SynoToken=" + encodeURIComponent(token) : "");
+
+  var t0 = performance.now();
+  fetch(dlUrl, { credentials: "same-origin" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.arrayBuffer();
+    })
+    .then(function (buf) {
+      statusEl.textContent = "正在於瀏覽器 WASM 解碼 (" + (buf.byteLength / 1048576).toFixed(2) + " MB)...";
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          try {
+            var heif = libheif();
+            var decoder = new heif.HeifDecoder();
+            var data = decoder.decode(new Uint8Array(buf));
+            if (!data || !data.length) throw new Error("無法解碼 HEIC 影像");
+            var img = data[0];
+            var w = img.get_width();
+            var h = img.get_height();
+            cv.width = w;
+            cv.height = h;
+            var ctx = cv.getContext("2d");
+            var imageData = ctx.createImageData(w, h);
+            img.display(imageData, function (displayData) {
+              if (!displayData) {
+                reject(new Error("WASM display() 失敗"));
+                return;
+              }
+              ctx.putImageData(displayData, 0, 0);
+              resolve({ w: w, h: h, bytes: buf.byteLength });
+            });
+          } catch (e) {
+            reject(e);
+          }
+        }, 20);
+      });
+    })
+    .then(function (meta) {
+      var elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+      statusEl.style.display = "none";
+      infoEl.textContent = fileName + " — " + meta.w + "×" + meta.h + " (" + (meta.bytes / 1048576).toFixed(2) + " MB) · 瀏覽器 WASM 耗時 " + elapsed + "s";
+      btnFit.disabled = false;
+      btnActual.disabled = false;
+      btnSave.disabled = false;
+    })
+    .catch(function (err) {
+      statusEl.textContent = "載入失敗: " + (err && err.message ? err.message : err);
+    });
+})();
+</script>
+</body>
+</html>

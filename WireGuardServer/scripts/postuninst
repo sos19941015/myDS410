@@ -1,0 +1,6 @@
+#!/bin/sh
+SERVICETOOL="/usr/syno/bin/servicetool"
+if [ -x "${SERVICETOOL}" ]; then
+	${SERVICETOOL} --remove-configure-file --package synovpn_wg_port 2>/dev/null || true
+fi
+exit 0

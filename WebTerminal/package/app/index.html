@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Web Terminal (root@DS410)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #0d1117; color: #e6edf3; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; display: flex; flex-direction: column; }
+  .toolbar { background: #161b22; border-bottom: 1px solid #30363d; padding: 8px 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .toolbar button { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 5px; padding: 4px 9px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .toolbar button:hover { background: #30363d; color: #fff; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .info { font-size: 12px; color: #7ee787; }
+  #screen { flex: 1; overflow-y: auto; padding: 12px 14px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+  .cmd-line { color: #58a6ff; margin-top: 8px; }
+  .cmd-err { color: #f85149; }
+  .cmd-meta { color: #8b949e; font-size: 11px; }
+  .input-bar { background: #161b22; border-top: 1px solid #30363d; padding: 8px 12px; display: flex; align-items: center; gap: 8px; }
+  #prompt { color: #7ee787; font-size: 13px; white-space: nowrap; font-weight: 700; }
+  #cmdInput { flex: 1; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 5px; padding: 7px 10px; font-size: 13px; font-family: inherit; outline: none; }
+  #cmdInput:focus { border-color: #58a6ff; }
+  #runBtn { background: #238636; color: #fff; border: 0; border-radius: 5px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #runBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="quick('wg show')">wg show</button>
+    <button onclick="quick('ip addr')">ip addr</button>
+    <button onclick="quick('iptables -t nat -L -n -v')">iptables NAT</button>
+    <button onclick="quick('tail -n 40 /var/log/wireguard.log')">WG Log</button>
+    <button onclick="quick('ps w | grep -E \"boringtun|wg\"')">WG 行程</button>
+    <button onclick="quick('uname -a; free -m; df -h')">系統資訊</button>
+    <button onclick="copyAll()">複製全部</button>
+    <button onclick="clearScreen()">清空畫面</button>
+    <span class="spacer"></span>
+    <span class="info" id="userInfo">連線中...</span>
+  </div>
+
+  <div id="screen" onclick="if(!window.getSelection().toString())document.getElementById('cmdInput').focus()"></div>
+
+  <div class="input-bar">
+    <span id="prompt">root@DS410:/root#</span>
+    <input id="cmdInput" autocomplete="off" spellcheck="false" placeholder="輸入 Linux 指令並按 Enter（支援 cd、管線 |、↑↓ 歷史指令，逾時 25 秒）">
+    <button id="runBtn" onclick="runCurrent()">執行</button>
+  </div>
+
+<script>
+let cwd = '/root';
+let historyList = [];
+let histIdx = -1;
+let busy = false;
+
+function getSynoToken() {
+  try {
+    if (window.parent && window.parent.SYNO && window.parent.SYNO.SDS && window.parent.SYNO.SDS.Session && window.parent.SYNO.SDS.Session.SynoToken) {
+      return window.parent.SYNO.SDS.Session.SynoToken;
+    }
+  } catch (e) {}
+  return '';
+}
+function appendText(text, cls) {
+  const el = document.createElement('div');
+  if (cls) el.className = cls;
+  el.textContent = text;
+  const sc = document.getElementById('screen');
+  sc.appendChild(el);
+  sc.scrollTop = sc.scrollHeight;
+}
+function clearScreen() {
+  document.getElementById('screen').innerHTML = '';
+}
+function copyAll() {
+  const txt = document.getElementById('screen').innerText;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => appendText('[已複製全部輸出到剪貼簿]', 'cmd-meta'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    appendText('[已複製全部輸出到剪貼簿]', 'cmd-meta');
+  }
+}
+function updatePrompt() {
+  document.getElementById('prompt').textContent = 'root@DS410:' + cwd + '#';
+}
+async function execCmd(cmd, silent) {
+  if (busy) return;
+  busy = true;
+  document.getElementById('runBtn').disabled = true;
+  if (!silent) appendText('root@DS410:' + cwd + '# ' + cmd, 'cmd-line');
+  try {
+    const t = getSynoToken();
+    const url = 'term.cgi' + (t ? ('?SynoToken=' + encodeURIComponent(t)) : '');
+    const hdrs = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    if (t) hdrs['X-SYNO-TOKEN'] = t;
+    const body = 'cwd=' + encodeURIComponent(cwd) + '&cmd=' + encodeURIComponent(cmd);
+    const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: hdrs, body });
+    const raw = await r.text();
+    let d;
+    try { d = JSON.parse(raw); } catch (e) { appendText('回傳非 JSON: ' + raw, 'cmd-err'); return; }
+    if (!d.success) {
+      appendText('錯誤: ' + (d.error || 'Unknown'), 'cmd-err');
+      document.getElementById('userInfo').textContent = '驗證失敗';
+      return;
+    }
+    if (d.cwd) { cwd = d.cwd; updatePrompt(); }
+    document.getElementById('userInfo').textContent = 'root (DSM: ' + (d.user || 'admin') + ')';
+    if (!silent) {
+      if (d.output) appendText(d.output);
+      if (d.code !== 0) appendText('[exit ' + d.code + ']', 'cmd-meta');
+    }
+  } catch (e) {
+    appendText('請求失敗: ' + e, 'cmd-err');
+  } finally {
+    busy = false;
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('cmdInput').focus();
+  }
+}
+function runCurrent() {
+  const inp = document.getElementById('cmdInput');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  if (cmd === 'clear') { clearScreen(); inp.value = ''; return; }
+  historyList.push(cmd);
+  histIdx = historyList.length;
+  inp.value = '';
+  execCmd(cmd, false);
+}
+function quick(cmd) {
+  document.getElementById('cmdInput').value = '';
+  execCmd(cmd, false);
+}
+document.getElementById('cmdInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); runCurrent(); }
+  else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (histIdx > 0) { histIdx--; e.target.value = historyList[histIdx]; }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (histIdx < historyList.length - 1) { histIdx++; e.target.value = historyList[histIdx]; }
+    else { histIdx = historyList.length; e.target.value = ''; }
+  } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+    e.preventDefault(); clearScreen();
+  }
+});
+
+appendText('Web Terminal (root@DS410) — 走 DSM 5000/5001 通道，免開 SSH。', 'cmd-meta');
+execCmd('', true);
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+#!/bin/sh
+
+PACKAGE_NAME="WireGuardServer"
+PRIVATE_LOCATION="/var/packages/${PACKAGE_NAME}/target"
+APP_PATH="/usr/syno/synoman/webman/3rdparty/${PACKAGE_NAME}"
+WG_SCRIPT="${PRIVATE_LOCATION}/scripts/wireguard.sh"
+
+case "$1" in
+	start)
+		${WG_SCRIPT} start
+		exit $?
+		;;
+	stop)
+		${WG_SCRIPT} stop
+		exit $?
+		;;
+	status)
+		${WG_SCRIPT} status
+		exit $?
+		;;
+	log)
+		echo "/var/log/wireguard.log"
+		exit 0
+		;;
+	*)
+		echo "Usage: $0 {start|stop|status|log}"
+		exit 1
+		;;
+esac

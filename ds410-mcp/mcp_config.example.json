@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "ds410": {
+      "command": "python",
+      "args": [
+        "C:/path/to/myDS410/ds410-mcp/ds410_mcp.py"
+      ],
+      "env": {
+        "DS410_URL": "https://YOUR_QUICKCONNECT_ID.tw2.quickconnect.to",
+        "DS410_USER": "YOUR_ADMIN_USER",
+        "DS410_PASS": "YOUR_PASSWORD",
+        "DS410_INSECURE": "1"
+      }
+    }
+  }
+}

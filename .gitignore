@@ -1,0 +1,13 @@
+# Credentials & local configs
+mcp_config.json
+*.env
+.env*
+*.key
+*.pem
+*.txt
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

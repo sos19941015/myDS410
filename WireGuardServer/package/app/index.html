@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>WireGuard Server</title>
+<script src="qrcode.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f3f5f9; color: #1f2937; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; color: #88171a; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.on { background: #dcfce7; color: #166534; }
+  .pill.off { background: #fee2e2; color: #991b1b; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.green { background: #22c55e; }
+  .dot.gray { background: #cbd5e1; }
+  .tabs { display: flex; gap: 4px; background: #f1f5f9; padding: 3px; border-radius: 8px; }
+  .tab { border: 0; background: transparent; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; }
+  .tab.active { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .container { max-width: 960px; margin: 16px auto; padding: 0 16px 24px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+  .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-hd h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .btn { padding: 6px 12px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; background: #dc2626; color: #fff; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:hover { opacity: 0.92; }
+  .btn.blue { background: #2563eb; }
+  .btn.sec { background: #fff; color: #374151; border-color: #d1d5db; }
+  .btn.sec:hover { background: #f9fafb; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  .peer-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px; border-top: 1px solid #f1f5f9; gap: 10px; flex-wrap: wrap; }
+  .peer-row:first-child { border-top: 0; }
+  .peer-left { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #fef2f2; color: #b91c1c; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; position: relative; }
+  .avatar .status-dot { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
+  .peer-name { font-weight: 600; font-size: 14px; }
+  .peer-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .peer-stats { font-size: 12px; color: #4b5563; display: flex; gap: 14px; align-items: center; }
+  .peer-actions { display: flex; align-items: center; gap: 6px; }
+  /* Toggle switch */
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 999px; transition: .2s; }
+  .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: #dc2626; }
+  .switch input:checked + .slider:before { transform: translateX(16px); }
+  /* Form grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #4b5563; margin-bottom: 4px; }
+  .field .hint { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+  .field input, .field select { width: 100%; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+  .hidden { display: none !important; }
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: flex; align-items: center; justify-content: center; z-index: 99; }
+  .modal { background: #fff; border-radius: 10px; padding: 18px; width: 420px; max-width: 92vw; box-shadow: 0 12px 32px rgba(0,0,0,0.2); }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  #qrImg { display: flex; justify-content: center; margin: 10px 0; }
+  #qrImg img { border: 8px solid #fff; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,0.12); }
+  pre { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 6px; font-size: 12px; max-height: 360px; overflow: auto; margin: 0; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>WireGuard</h1>
+      <span id="statusPill" class="pill off"><span class="dot gray"></span>檢查中...</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-clients" onclick="switchTab('clients')">Clients</button>
+      <button class="tab" id="tab-settings" onclick="switchTab('settings')">Settings</button>
+      <button class="tab" id="tab-logs" onclick="switchTab('logs')">Logs</button>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn sec sm" onclick="ctl('start')">啟動</button>
+      <button class="btn sec sm" onclick="ctl('restart')">重啟</button>
+      <button class="btn sec sm" onclick="ctl('stop')">停止</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- CLIENTS VIEW -->
+    <div id="view-clients">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Clients (<span id="peerCount">0</span>)</h2>
+          <button class="btn sm" onclick="openAddModal()">+ New Client</button>
+        </div>
+        <div id="peerList"><div style="color:#6b7280;font-size:13px;">載入中...</div></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW (wg-easy parameters) -->
+    <div id="view-settings" class="hidden">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Server Configuration (wg-easy)</h2>
+          <button class="btn sm" onclick="saveServer()">儲存並套用</button>
+        </div>
+        <div style="margin-bottom:14px;font-size:13px;">
+          Server Public Key: <code id="serverPub">-</code>
+          <button class="btn sec sm" style="margin-left:6px;" onclick="copyText(document.getElementById('serverPub').textContent)">複製</button>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label>WG_HOST (公網 IP 或 DDNS)</label>
+            <input id="endpoint" placeholder="例如: mynas.synology.me">
+            <div class="hint">用戶端連線使用的公網位址或 DDNS 網域</div>
+          </div>
+          <div class="field">
+            <label>WG_PORT (UDP 監聽埠)</label>
+            <input id="port" type="number" value="51820">
+            <div class="hint">請記得在路由器轉發此 UDP 連接埠</div>
+          </div>
+          <div class="field">
+            <label>WG_DEFAULT_ADDRESS (伺服器 VPN IP)</label>
+            <input id="addr" value="10.10.0.1">
+            <div class="hint">網段固定為 /24，Client 自動從 .2 起分配</div>
+          </div>
+          <div class="field">
+            <label>WG_DEFAULT_DNS (用戶端 DNS)</label>
+            <input id="dns" value="1.1.1.1">
+            <div class="hint">可填多個，以逗號分隔（如 1.1.1.1, 8.8.8.8）</div>
+          </div>
+          <div class="field">
+            <label>WG_ALLOWED_IPS (預設路由範圍)</label>
+            <input id="allowed_ips" value="0.0.0.0/0">
+            <div class="hint">全域 VPN 用 <code>0.0.0.0/0</code>；僅連內網可填如 <code>192.168.1.0/24, 10.10.0.0/24</code></div>
+          </div>
+          <div class="field">
+            <label>WG_PERSISTENT_KEEPALIVE (秒)</label>
+            <input id="keepalive" type="number" value="25">
+            <div class="hint">NAT 穿透心跳間隔（建議 25，0 表示停用）</div>
+          </div>
+          <div class="field">
+            <label>WG_MTU</label>
+            <input id="mtu" type="number" value="1420">
+            <div class="hint">PPPoE 環境若連線異常可改 1380 或 1280</div>
+          </div>
+          <div class="field">
+            <label>NAT (iptables MASQUERADE)</label>
+            <select id="nat">
+              <option value="yes">啟用 (允許透過 NAS 存取內網/外網)</option>
+              <option value="no">停用</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGS VIEW -->
+    <div id="view-logs" class="hidden">
+      <div class="card">
+        <div class="card-hd">
+          <h2>服務日誌 (/var/log/wireguard.log)</h2>
+          <button class="btn sec sm" onclick="loadLog()">重新整理</button>
+        </div>
+        <pre id="logBox">載入中...</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT CLIENT MODAL -->
+  <div id="clientModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('clientModal')">
+    <div class="modal">
+      <h3 id="modalTitle">New Client</h3>
+      <input type="hidden" id="editPeerId">
+      <div class="field" style="margin-bottom:10px;">
+        <label>Client Name</label>
+        <input id="peerNameInput" placeholder="例如: iPhone, MacBook, 公司電腦">
+      </div>
+      <div class="field">
+        <label>AllowedIPs 覆寫 (選填，留空則套用全域 WG_ALLOWED_IPS)</label>
+        <input id="peerAllowedInput" placeholder="留空使用預設值">
+      </div>
+      <div class="modal-foot">
+        <button class="btn sec" onclick="closeModal('clientModal')">取消</button>
+        <button class="btn" onclick="submitClient()">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR CODE MODAL -->
+  <div id="qrModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('qrModal')">
+    <div class="modal">
+      <h3 id="qrTitle">QR Code</h3>
+      <div id="qrImg"></div>
+      <pre id="qrConfText" style="max-height:160px;font-size:11px;"></pre>
+      <div class="modal-foot">
+        <button class="btn sec" onclick="copyText(document.getElementById('qrConfText').textContent)">複製設定</button>
+        <button class="btn" onclick="closeModal('qrModal')">關閉</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+let currentTab = 'clients';
+let lastData = null;
+
+function getSynoToken() {
+  try {
+    if (window.parent && window.parent.SYNO && window.parent.SYNO.SDS && window.parent.SYNO.SDS.Session && window.parent.SYNO.SDS.Session.SynoToken) {
+      return window.parent.SYNO.SDS.Session.SynoToken;
+    }
+  } catch (e) {}
+  return '';
+}
+function withToken(qs) {
+  const t = getSynoToken();
+  return t ? (qs + '&SynoToken=' + encodeURIComponent(t)) : qs;
+}
+function authHeaders() {
+  const t = getSynoToken();
+  return t ? { 'X-SYNO-TOKEN': t } : {};
+}
+async function api(qs) {
+  const r = await fetch('wg.cgi?' + withToken(qs), { credentials: 'same-origin', headers: authHeaders() });
+  const txt = await r.text();
+  try {
+    return JSON.parse(txt);
+  } catch (e) {
+    console.error('Invalid JSON from wg.cgi:', txt);
+    return { success: false, error: 'CGI 回傳格式錯誤: ' + txt.slice(0, 120) };
+  }
+}
+function switchTab(tab) {
+  currentTab = tab;
+  ['clients','settings','logs'].forEach(t => {
+    document.getElementById('tab-' + t).className = 'tab' + (t === tab ? ' active' : '');
+    document.getElementById('view-' + t).className = (t === tab ? '' : 'hidden');
+  });
+  if (tab === 'logs') loadLog();
+  if (tab === 'clients') loadStatus(true);
+}
+function fmtBytes(n) {
+  n = Number(n || 0);
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n/1048576).toFixed(2) + ' MB';
+  return (n/1073741824).toFixed(2) + ' GB';
+}
+function fmtAgo(hs, now) {
+  hs = Number(hs || 0);
+  if (!hs) return '尚未連線';
+  const diff = Math.max(0, Number(now || Math.floor(Date.now()/1000)) - hs);
+  if (diff < 60) return diff + ' 秒前';
+  if (diff < 3600) return Math.floor(diff/60) + ' 分鐘前';
+  if (diff < 86400) return Math.floor(diff/3600) + ' 小時前';
+  return Math.floor(diff/86400) + ' 天前';
+}
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => alert('已複製到剪貼簿'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    alert('已複製到剪貼簿');
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'New Client';
+  document.getElementById('editPeerId').value = '';
+  document.getElementById('peerNameInput').value = '';
+  document.getElementById('peerAllowedInput').value = '';
+  document.getElementById('clientModal').classList.remove('hidden');
+  document.getElementById('peerNameInput').focus();
+}
+function openEditModal(id) {
+  const p = (lastData && lastData.peers || []).find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modalTitle').textContent = '編輯 Client';
+  document.getElementById('editPeerId').value = p.id;
+  document.getElementById('peerNameInput').value = p.name || '';
+  document.getElementById('peerAllowedInput').value = p.allowed_ips || '';
+  document.getElementById('clientModal').classList.remove('hidden');
+}
+async function submitClient() {
+  const id = document.getElementById('editPeerId').value;
+  const name = document.getElementById('peerNameInput').value.trim() || 'client';
+  const allowed = document.getElementById('peerAllowedInput').value.trim();
+  if (id) {
+    await api('action=edit_peer&id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name) + '&allowed_ips=' + encodeURIComponent(allowed));
+  } else {
+    await api('action=add_peer&name=' + encodeURIComponent(name) + '&allowed_ips=' + encodeURIComponent(allowed));
+  }
+  closeModal('clientModal');
+  loadStatus(true);
+}
+async function togglePeer(id) {
+  await api('action=toggle_peer&id=' + encodeURIComponent(id));
+  loadStatus(true);
+}
+async function delPeer(id, name) {
+  if (!confirm('確定刪除 Client「' + name + '」？')) return;
+  await api('action=del_peer&id=' + encodeURIComponent(id));
+  loadStatus(true);
+}
+async function showQR(id, name) {
+  const r = await fetch('wg.cgi?' + withToken('action=client_conf_text&id=' + encodeURIComponent(id)), { credentials: 'same-origin', headers: authHeaders() });
+  const conf = await r.text();
+  document.getElementById('qrTitle').textContent = 'QR Code — ' + name;
+  document.getElementById('qrConfText').textContent = conf;
+  const qr = qrcode(0, 'M');
+  qr.addData(conf);
+  qr.make();
+  document.getElementById('qrImg').innerHTML = qr.createImgTag(4, 4);
+  document.getElementById('qrModal').classList.remove('hidden');
+}
+async function loadLog() {
+  try {
+    const r = await fetch('wg.cgi?' + withToken('action=log'), { credentials: 'same-origin', headers: authHeaders() });
+    document.getElementById('logBox').textContent = await r.text();
+  } catch (e) {}
+}
+async function ctl(act) {
+  await api('action=' + act);
+  setTimeout(() => { loadStatus(true); if (currentTab === 'logs') loadLog(); }, 800);
+}
+async function saveServer() {
+  const qs = 'action=update_server'
+    + '&port=' + encodeURIComponent(document.getElementById('port').value)
+    + '&addr=' + encodeURIComponent(document.getElementById('addr').value)
+    + '&dns=' + encodeURIComponent(document.getElementById('dns').value)
+    + '&endpoint=' + encodeURIComponent(document.getElementById('endpoint').value)
+    + '&mtu=' + encodeURIComponent(document.getElementById('mtu').value)
+    + '&nat=' + encodeURIComponent(document.getElementById('nat').value)
+    + '&allowed_ips=' + encodeURIComponent(document.getElementById('allowed_ips').value)
+    + '&keepalive=' + encodeURIComponent(document.getElementById('keepalive').value);
+  const res = await api(qs);
+  if (res.success) alert('設定已儲存並套用！');
+  loadStatus(true);
+}
+async function loadStatus(updateForm) {
+  try {
+    const d = await api('action=status');
+    if (!d.success) { alert(d.error || '載入失敗'); return; }
+    lastData = d;
+    const pill = document.getElementById('statusPill');
+    pill.className = 'pill ' + (d.running ? 'on' : 'off');
+    pill.innerHTML = '<span class="dot ' + (d.running ? 'green' : 'gray') + '"></span>' + (d.running ? '執行中 (' + esc(d.iface) + ' : ' + esc(d.port) + ')' : '已停止');
+    document.getElementById('serverPub').textContent = d.public_key || '-';
+    if (updateForm) {
+      document.getElementById('port').value = d.port || '51820';
+      document.getElementById('addr').value = d.addr || '10.10.0.1';
+      document.getElementById('mtu').value = d.mtu || '1420';
+      document.getElementById('endpoint').value = d.endpoint || '';
+      document.getElementById('dns').value = d.dns || '1.1.1.1';
+      document.getElementById('allowed_ips').value = d.allowed_ips || '0.0.0.0/0';
+      document.getElementById('keepalive').value = d.keepalive || '25';
+      document.getElementById('nat').value = d.nat || 'yes';
+    }
+    const peers = d.peers || [];
+    document.getElementById('peerCount').textContent = peers.length;
+    const list = document.getElementById('peerList');
+    if (peers.length === 0) {
+      list.innerHTML = '<div style="text-align:center;padding:28px 0;color:#6b7280;font-size:13px;">尚無任何 Client，請點擊右上角 <b>+ New Client</b> 建立。</div>';
+      return;
+    }
+    list.innerHTML = peers.map(p => {
+      const online = p.enabled && p.latest_handshake && (d.now - p.latest_handshake < 180);
+      const initial = (p.name || 'C').slice(0, 1).toUpperCase();
+      return `
+      <div class="peer-row" style="${p.enabled ? '' : 'opacity:0.55;'}">
+        <div class="peer-left">
+          <div class="avatar">${esc(initial)}<span class="status-dot ${online ? 'dot green' : 'dot gray'}"></span></div>
+          <div>
+            <div class="peer-name">${esc(p.name)}</div>
+            <div class="peer-sub"><code>${esc(p.ip)}</code>${p.endpoint ? ' · ' + esc(p.endpoint) : ''} · ${fmtAgo(p.latest_handshake, d.now)}</div>
+          </div>
+        </div>
+        <div class="peer-stats">
+          <span>↓ ${fmtBytes(p.rx_bytes)}</span>
+          <span>↑ ${fmtBytes(p.tx_bytes)}</span>
+        </div>
+        <div class="peer-actions">
+          <label class="switch" title="${p.enabled ? '停用' : '啟用'}">
+            <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="togglePeer('${esc(p.id)}')">
+            <span class="slider"></span>
+          </label>
+          <button class="btn sec sm" onclick="showQR('${esc(p.id)}','${esc(p.name)}')">QR</button>
+          <a href="wg.cgi?${withToken('action=client_conf&id=' + encodeURIComponent(p.id))}"><button class="btn sec sm">下載</button></a>
+          <button class="btn sec sm" onclick="openEditModal('${esc(p.id)}')">編輯</button>
+          <button class="btn sec sm" style="color:#dc2626;" onclick="delPeer('${esc(p.id)}','${esc(p.name)}')">刪除</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) { console.error(e); }
+}
+
+loadStatus(true);
+setInterval(() => { if (currentTab === 'clients') loadStatus(false); }, 5000);
+</script>
+</body>
+</html>

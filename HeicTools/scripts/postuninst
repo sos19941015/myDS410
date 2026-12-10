@@ -1,0 +1,34 @@
+#!/bin/sh
+rm -f /usr/local/bin/heif-dec /usr/local/bin/heif-convert /usr/local/bin/heif-info /usr/local/bin/heic-thumb-dec
+
+# Restore original /usr/syno/bin/convert
+if [ -e /usr/syno/bin/convert.heic-orig ] || [ -L /usr/syno/bin/convert.heic-orig ]; then
+    rm -f /usr/syno/bin/convert
+    mv /usr/syno/bin/convert.heic-orig /usr/syno/bin/convert
+fi
+
+# Restore original file_thumb.cgi
+THUMB_CGI="/usr/syno/synoman/webapi/FileStation/file_thumb.cgi"
+if [ -e "${THUMB_CGI}.heic-orig" ] || [ -L "${THUMB_CGI}.heic-orig" ]; then
+    rm -f "${THUMB_CGI}"
+    mv "${THUMB_CGI}.heic-orig" "${THUMB_CGI}"
+fi
+
+# Restore original PhotoViewer/config if present
+PV_CFG="/usr/syno/synoman/webman/modules/PhotoViewer/config"
+if [ -f "${PV_CFG}.heic-orig" ]; then
+    mv -f "${PV_CFG}.heic-orig" "${PV_CFG}"
+fi
+
+# Restore original WebMan File Station JS files
+FB_UTIL="/usr/syno/synoman/webman/modules/FileBrowser/FileBrowserUtil.js"
+if [ -f "${FB_UTIL}.heic-orig" ]; then
+    mv -f "${FB_UTIL}.heic-orig" "${FB_UTIL}"
+fi
+
+FB_JS="/usr/syno/synoman/webman/modules/FileBrowser/FileBrowser.js"
+if [ -f "${FB_JS}.heic-orig" ]; then
+    mv -f "${FB_JS}.heic-orig" "${FB_JS}"
+fi
+
+exit 0

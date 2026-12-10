@@ -1,0 +1,24 @@
+#!/bin/sh
+CGI="/var/packages/WebTerminal/target/app/term.cgi"
+case "$1" in
+	start)
+		if [ -f "${CGI}" ]; then
+			chown root:system "${CGI}" 2>/dev/null || chown root:root "${CGI}"
+			chmod 4755 "${CGI}"
+		fi
+		exit 0
+		;;
+	stop)
+		[ -f "${CGI}" ] && chmod 0000 "${CGI}"
+		exit 0
+		;;
+	status)
+		[ -u "${CGI}" ] && [ -x "${CGI}" ] && exit 0 || exit 3
+		;;
+	log)
+		exit 0
+		;;
+	*)
+		exit 0
+		;;
+esac

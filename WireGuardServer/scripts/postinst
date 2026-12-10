@@ -1,0 +1,62 @@
+#!/bin/sh
+
+PACKAGE_NAME="WireGuardServer"
+PRIVATE_LOCATION="/var/packages/${PACKAGE_NAME}/target"
+PKG_USERCONF_DIR="/usr/syno/etc/packages/${PACKAGE_NAME}"
+SERVICETOOL="/usr/syno/bin/servicetool"
+WG_BIN="${PRIVATE_LOCATION}/bin/wg"
+
+mkdir -p "${PKG_USERCONF_DIR}/peers"
+chmod 700 "${PKG_USERCONF_DIR}"
+
+# Generate server keypair and default configuration on first install
+if [ ! -f "${PKG_USERCONF_DIR}/server.key" ]; then
+	${WG_BIN} genkey > "${PKG_USERCONF_DIR}/server.key"
+	chmod 600 "${PKG_USERCONF_DIR}/server.key"
+fi
+if [ ! -f "${PKG_USERCONF_DIR}/server.pub" ]; then
+	${WG_BIN} pubkey < "${PKG_USERCONF_DIR}/server.key" > "${PKG_USERCONF_DIR}/server.pub"
+	chmod 644 "${PKG_USERCONF_DIR}/server.pub"
+fi
+
+if [ ! -f "${PKG_USERCONF_DIR}/server.conf" ]; then
+	cat << 'EOF' > "${PKG_USERCONF_DIR}/server.conf"
+WG_IFACE="wg0"
+WG_PORT="51820"
+WG_ADDR="10.10.0.1"
+WG_PREFIX="24"
+WG_SUBNET="10.10.0.0/24"
+WG_MTU="1420"
+WG_DNS="1.1.1.1"
+WG_ENDPOINT=""
+WG_NAT="yes"
+EOF
+	chmod 600 "${PKG_USERCONF_DIR}/server.conf"
+fi
+
+# Build initial wg0.conf if missing
+if [ ! -f "${PKG_USERCONF_DIR}/wg0.conf" ]; then
+	PRIVKEY=$(cat "${PKG_USERCONF_DIR}/server.key")
+	cat << EOF > "${PKG_USERCONF_DIR}/wg0.conf"
+[Interface]
+PrivateKey = ${PRIVKEY}
+ListenPort = 51820
+EOF
+	chmod 600 "${PKG_USERCONF_DIR}/wg0.conf"
+fi
+
+# Register DSM firewall / port-forwarding service profile
+if [ ! -f "${PKG_USERCONF_DIR}/synovpn_wg_port" ]; then
+	cp "${PRIVATE_LOCATION}/etc/synovpn_wg_port" "${PKG_USERCONF_DIR}/synovpn_wg_port"
+fi
+if [ -x "${SERVICETOOL}" ]; then
+	${SERVICETOOL} --install-configure-file --package "${PKG_USERCONF_DIR}/synovpn_wg_port"
+fi
+
+# Setuid root for wg.cgi (same pattern as VPNCenter's vpn.cgi)
+if [ -f "${PRIVATE_LOCATION}/app/wg.cgi" ]; then
+	chown root:system "${PRIVATE_LOCATION}/app/wg.cgi" 2>/dev/null || chown root:root "${PRIVATE_LOCATION}/app/wg.cgi"
+	chmod 4755 "${PRIVATE_LOCATION}/app/wg.cgi"
+fi
+
+exit 0

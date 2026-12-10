@@ -1,0 +1,3 @@
+#!/bin/sh
+/var/packages/WireGuardServer/target/scripts/wireguard.sh stop 2>/dev/null || true
+exit 0

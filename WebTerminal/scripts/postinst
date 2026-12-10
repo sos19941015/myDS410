@@ -1,0 +1,7 @@
+#!/bin/sh
+PRIVATE_LOCATION="/var/packages/WebTerminal/target"
+if [ -f "${PRIVATE_LOCATION}/app/term.cgi" ]; then
+	chown root:system "${PRIVATE_LOCATION}/app/term.cgi" 2>/dev/null || chown root:root "${PRIVATE_LOCATION}/app/term.cgi"
+	chmod 4755 "${PRIVATE_LOCATION}/app/term.cgi"
+fi
+exit 0

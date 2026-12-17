@@ -11,7 +11,7 @@
 | [`WireGuardServer/`](./WireGuardServer) | `WireGuardServer-ppc853x-1.0-0009.spk` | Rust + C + Shell + JS | 基於 `boringtun`（userspace）+ `wireguard-tools` 的僅 WireGuard VPN 伺服器與 DSM 網頁管理介面（含 QR Code、Peer 管理、NAT、DDNS 自動帶入） |
 | [`WebTerminal/`](./WebTerminal) | `WebTerminal-ppc853x-1.0-0002.spk` | C + HTML/JS | 走 DSM 5000/5001 通道、免開 SSH Port 的網頁 root 終端機（含管理員群組驗證、SynoToken 防 CSRF） |
 | [`HeicTools/`](./HeicTools) | `HeicTools-ppc853x-1.0-0006.spk` | C + C++ + WASM | 靜態編譯 `heif-dec` / `heif-info`，並整合 File Station **極速內嵌縮圖（0～1 秒）** 與 **瀏覽器端 WASM 原圖預覽** |
-| [`MyDSFile/`](./MyDSFile) | `MyDSFile-ppc853x-1.0-0001.spk` | HTML/CSS/JS + PWA + WASM | 跨平台 File Station PWA（零常駐行程），手機／電腦皆可加入主畫面，完整支援 HEIC 縮圖、瀏覽器 WASM 原圖預覽、影片串流與上傳下載 |
+| [`MyDSFile/`](./MyDSFile) | `MyDSFile-ppc853x-1.0-0003.spk` | HTML/CSS/JS + PWA + WASM | 跨平台 File Station PWA（零常駐行程），支援手機手勢切圖、雙擊/雙指縮放、返回鍵導覽、HEIC 背景預載、自動帶入 Domain 與 QR 碼安裝 |
 | [`GeoIPUpdater/`](./GeoIPUpdater) | `GeoIPUpdater-ppc853x-1.0-0002.spk` | C + Python 3 + HTML/JS | 更新 DS410 防火牆 2016 舊版 `xt_geoip` 資料庫（支援全部 246 國或指定國家），含真實 Kernel 沙盒試載、`.orig-2016` 備份還原、原地 `iptables -R` 重載與自動排程 |
 | [`ds410-mcp/`](./ds410-mcp) | `ds410_mcp.py` | Python 3 | 透過 WebTerminal + Synology QuickConnect / 區網讓 AI Agent（MCP）安全執行遠端維運指令 |
 

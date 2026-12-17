@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -32,11 +32,13 @@
     <header class="topbar">
       <div class="top-row">
         <div class="title-area">
+          <button id="btnUp" class="btn icon-btn hidden" title="返回上一層">←</button>
           <span class="logo-dot"></span>
           <strong>MyDSFile</strong>
         </div>
         <div class="top-actions">
-          <button id="btnViewMode" class="btn" title="切換檢視">網格</button>
+          <button id="btnViewMode" class="btn" title="切換檢視">清單</button>
+          <button id="btnPwaInfo" class="btn" title="PWA 網址與手機安裝 QR">📱 PWA</button>
           <button id="btnMkdir" class="btn">+ 資料夾</button>
           <label class="btn primary upload-btn">
             上傳
@@ -51,29 +53,80 @@
       </div>
     </header>
 
+    <div id="dsmBanner" class="dsm-banner hidden">
+      <div class="dsm-banner-text">
+        <strong>📱 已自動帶入目前網域：</strong>
+        <code id="dsmFullUrl"></code>
+      </div>
+      <div class="dsm-banner-ops">
+        <a id="btnOpenStandalone" class="btn primary" target="_blank" rel="noopener">新分頁獨立開啟</a>
+        <button id="btnBannerQr" class="btn">手機 QR 碼</button>
+        <button id="btnBannerCopy" class="btn">複製網址</button>
+        <button id="btnBannerClose" class="btn">✕</button>
+      </div>
+    </div>
+
     <div id="uploadBar" class="upload-bar hidden"></div>
     <main id="fileContainer" class="file-grid"></main>
   </div>
 
-  <div id="lightbox" class="lightbox hidden">
-    <div class="lb-top">
-      <div id="lbTitle" class="lb-title"></div>
-      <div class="lb-actions">
-        <button id="lbPrev" class="btn">‹ 上一張</button>
-        <button id="lbNext" class="btn">下一張 ›</button>
-        <button id="lbSaveJpg" class="btn primary hidden">轉存 JPG</button>
-        <a id="lbDownload" class="btn" download>下載原檔</a>
-        <button id="lbClose" class="btn">關閉</button>
+  <div id="pwaModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>📱 安裝 MyDSFile 為跨平台 PWA</strong>
+        <button id="btnPwaClose" class="btn">✕</button>
       </div>
-    </div>
-    <div id="lbStage" class="lb-stage">
-      <div id="lbStatus" class="lb-status">載入中...</div>
-      <img id="lbImg" class="hidden" alt="">
-      <canvas id="lbCanvas" class="hidden"></canvas>
-      <video id="lbVideo" class="hidden" controls playsinline></video>
+      <div id="pwaProtoTip" class="proto-tip"></div>
+      <label class="url-label">完整 PWA 網址（已自動帶入目前網域）
+        <div class="url-row">
+          <input id="pwaUrlInput" type="text" readonly>
+          <button id="btnCopyUrl" class="btn primary">複製</button>
+          <a id="btnOpenTab" class="btn" target="_blank" rel="noopener">開啟</a>
+        </div>
+      </label>
+      <div class="qr-wrap">
+        <div id="pwaQrBox" class="qr-box"></div>
+        <div class="qr-steps">
+          <button id="btnNativeInstall" class="btn primary full hidden" style="margin-bottom:8px;">⬇️ 一鍵安裝成 App</button>
+          <div><strong>📱 手機快速安裝：</strong></div>
+          <div>1. 用手機相機掃描左側 QR Code 直接開啟完整網址。</div>
+          <div>2. <strong>iPhone Safari</strong>：底部「分享」→「加入主畫面」。</div>
+          <div>3. <strong>Android Chrome</strong>：右上角 <code>⋮</code> →「安裝應用程式」。</div>
+        </div>
+      </div>
     </div>
   </div>
 
+  <div id="lightbox" class="lightbox hidden">
+    <div id="lbTop" class="lb-top">
+      <div class="lb-meta">
+        <div id="lbTitle" class="lb-title"></div>
+        <div id="lbSub" class="lb-sub"></div>
+      </div>
+      <div class="lb-actions">
+        <button id="lbZoomReset" class="btn hidden" title="重置縮放">1:1</button>
+        <button id="lbSaveJpg" class="btn primary hidden">轉存 JPG</button>
+        <a id="lbDownload" class="btn" download>下載</a>
+        <button id="lbClose" class="btn">✕</button>
+      </div>
+    </div>
+
+    <div id="lbStage" class="lb-stage">
+      <button id="lbPrev" class="nav-arrow left" aria-label="上一張">‹</button>
+      <button id="lbNext" class="nav-arrow right" aria-label="下一張">›</button>
+      <div id="lbStatus" class="lb-status">載入中...</div>
+      <img id="lbImg" class="lb-media hidden" alt="" draggable="false">
+      <video id="lbVideo" class="lb-media hidden" controls playsinline></video>
+      <canvas id="lbWorkCanvas" class="hidden"></canvas>
+    </div>
+
+    <div id="lbFoot" class="lb-foot">
+      <span id="lbCounter"></span>
+      <span id="lbHint" class="lb-hint">左右滑切圖 · 雙擊縮放 · 下滑關閉</span>
+    </div>
+  </div>
+
+  <script src="qrcode.js"></script>
   <script src="libheif-bundle.js"></script>
   <script src="app.js"></script>
 </body>

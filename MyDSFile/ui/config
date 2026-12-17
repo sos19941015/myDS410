@@ -1,11 +1,17 @@
 {
-  ".url": {
+  "mydsfile.js": {
     "SYNO.SDS.MyDSFile.Application": {
-      "type": "url",
+      "type": "app",
+      "allowMultiInstance": false,
       "allUsers": true,
       "title": "MyDSFile (PWA)",
       "icon": "images/icon_{0}.png",
-      "url": "/webman/3rdparty/MyDSFile/index.html"
+      "appWindow": "SYNO.SDS.MyDSFile.MainWindow"
+    },
+    "SYNO.SDS.MyDSFile.MainWindow": {
+      "type": "lib",
+      "title": "MyDSFile (PWA)",
+      "icon": "images/icon_{0}.png"
     }
   }
 }

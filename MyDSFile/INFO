@@ -1,5 +1,5 @@
 package="MyDSFile"
-version="1.0-0003"
+version="1.0-0004"
 displayname="MyDSFile (PWA)"
 arch="ppc853x"
 firmware="5.0-4378"

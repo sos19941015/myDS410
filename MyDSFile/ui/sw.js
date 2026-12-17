@@ -1,4 +1,4 @@
-const CACHE = "mydsfile-v3";
+const CACHE = "mydsfile-v4";
 const STATIC_ASSETS = [
   "./libheif-bundle.js",
   "./qrcode.js",

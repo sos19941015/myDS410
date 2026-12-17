@@ -403,8 +403,15 @@
         if (hasThumb) {
           var img = document.createElement("img");
           img.loading = "lazy";
-          img.src = thumbUrl(it.path, "small");
-          img.onerror = function () { tb.innerHTML = '<span class="icon-badge">' + (isVid ? "🎬" : "📄") + '</span>'; };
+          img.src = thumbUrl(it.path, isVid ? "medium" : "small");
+          img.onerror = function () {
+            if (isVid && !img.dataset.triedLarge) {
+              img.dataset.triedLarge = "1";
+              img.src = thumbUrl(it.path, "large");
+              return;
+            }
+            tb.innerHTML = '<span class="icon-badge">' + (isVid ? "🎬" : "📄") + '</span>';
+          };
           tb.appendChild(img);
         } else {
           tb.innerHTML = '<span class="icon-badge">' + (it.isdir ? "📁" : "📄") + '</span>';
@@ -436,7 +443,15 @@
         if (hasThumb) {
           var rimg = document.createElement("img");
           rimg.loading = "lazy";
-          rimg.src = thumbUrl(it.path, "small");
+          rimg.src = thumbUrl(it.path, isVid ? "medium" : "small");
+          rimg.onerror = function () {
+            if (isVid && !rimg.dataset.triedLarge) {
+              rimg.dataset.triedLarge = "1";
+              rimg.src = thumbUrl(it.path, "large");
+              return;
+            }
+            rtb.textContent = isVid ? "🎬" : "📄";
+          };
           rtb.appendChild(rimg);
         } else {
           rtb.textContent = it.isdir ? "📁" : "📄";

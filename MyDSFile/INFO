@@ -1,0 +1,12 @@
+package="MyDSFile"
+version="1.0-0001"
+displayname="MyDSFile (PWA)"
+arch="ppc853x"
+firmware="5.0-4378"
+maintainer="DS410-Custom"
+description="Cross-platform File Station PWA with HEIC thumbnails, client-side WASM HEIC viewer, video streaming, upload/download, and mobile install support."
+dsmuidir="ui"
+dsmappname="SYNO.SDS.MyDSFile.Application"
+startable="no"
+reloadui="yes"
+extractsize=2000

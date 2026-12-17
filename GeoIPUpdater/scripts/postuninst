@@ -1,0 +1,8 @@
+#!/bin/sh
+rm -f /usr/local/bin/geoip-update
+if [ -f /etc/crontab ] && grep -q 'geoip_update.py' /etc/crontab; then
+    grep -v 'geoip_update.py' /etc/crontab > /etc/crontab.geoip.tmp && mv /etc/crontab.geoip.tmp /etc/crontab
+    chmod 644 /etc/crontab
+    killall -HUP crond 2>/dev/null || true
+fi
+exit 0

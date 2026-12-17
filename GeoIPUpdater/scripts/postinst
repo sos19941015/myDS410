@@ -1,0 +1,5 @@
+#!/bin/sh
+TARGET="/var/packages/GeoIPUpdater/target"
+mkdir -p /usr/local/bin
+ln -sf "${TARGET}/scripts/geoip_update.py" /usr/local/bin/geoip-update
+exit 0

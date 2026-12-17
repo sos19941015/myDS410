@@ -1,0 +1,18 @@
+{
+  "geoip.js": {
+    "SYNO.SDS.GeoIPUpdater.Application": {
+      "type": "app",
+      "allowMultiInstance": false,
+      "allUsers": false,
+      "grantPrivilege": "local",
+      "title": "GeoIP Firewall Updater",
+      "icon": "images/icon_{0}.png",
+      "appWindow": "SYNO.SDS.GeoIPUpdater.MainWindow"
+    },
+    "SYNO.SDS.GeoIPUpdater.MainWindow": {
+      "type": "lib",
+      "title": "GeoIP Firewall Updater",
+      "icon": "images/icon_{0}.png"
+    }
+  }
+}

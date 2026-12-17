@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>GeoIP Firewall Updater</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0f172a; color: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; }
+  h1 { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  h2 { margin: 0 0 10px; font-size: 14px; color: #38bdf8; }
+  .sub { color: #94a3b8; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .stat { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; }
+  .stat .k { font-size: 11px; color: #94a3b8; }
+  .stat .v { font-size: 18px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  input[type=text], select {
+    background: #0f172a; color: #f1f5f9; border: 1px solid #475569; border-radius: 6px; padding: 7px 10px; font-size: 13px;
+  }
+  button {
+    background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 6px;
+    padding: 7px 14px; font-size: 13px; cursor: pointer; font-weight: 500;
+  }
+  button:hover { background: #475569; }
+  button.primary { background: #0284c7; border-color: #0369a1; }
+  button.primary:hover { background: #0369a1; }
+  button.danger { background: #991b1b; border-color: #7f1d1d; }
+  button.danger:hover { background: #b91c1c; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .rules { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cbd5e1; background: #0f172a; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; white-space: pre-line; line-height: 1.5; }
+  .log {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.45;
+    background: #020617; color: #a7f3d0; border: 1px solid #334155; border-radius: 8px;
+    padding: 10px; height: 190px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .banner { padding: 8px 12px; border-radius: 6px; font-size: 13px; display: none; }
+  .banner.ok { display: block; background: #064e3b; border: 1px solid #059669; color: #d1fae5; }
+  .banner.err { display: block; background: #7f1d1d; border: 1px solid #dc2626; color: #fee2e2; }
+  .banner.info { display: block; background: #0c4a6e; border: 1px solid #0284c7; color: #e0f2fe; }
+  label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>🛡️ GeoIP Firewall Updater <span class="sub">(DS410 e500v2 · Big-Endian xt_geoip)</span></h1>
+    <div class="sub">支援全部 250 國或指定國家更新，含真實 Kernel 沙盒試載、2016 原版備份還原與原地 <code>iptables -R</code> 重載。</div>
+    <div class="stats">
+      <div class="stat"><div class="k">系統 GeoIP 國家數</div><div class="v" id="stInstalled">-</div></div>
+      <div class="stat"><div class="k">已更新（2020+）</div><div class="v" id="stUpdated">-</div></div>
+      <div class="stat"><div class="k">TW 區間筆數</div><div class="v" id="stTw">-</div></div>
+      <div class="stat"><div class="k">原廠備份數</div><div class="v" id="stBackup">-</div></div>
+    </div>
+  </div>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="card">
+    <h2>目前生效的 iptables GeoIP 規則</h2>
+    <div id="rulesBox" class="rules">載入中...</div>
+  </div>
+
+  <div class="card">
+    <h2>手動更新與驗證</h2>
+    <div class="row">
+      <label><input type="radio" name="mode" value="all" checked> 更新全部 DS410 支援國家（約 246 國）</label>
+      <label><input type="radio" name="mode" value="selected"> 只更新指定國家：</label>
+      <input type="text" id="ccInput" value="TW" placeholder="例如 TW,JP,US" style="width:160px;">
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <button id="btnDryRun">🔍 沙盒試載 (Dry-Run)</button>
+      <button id="btnUpdate" class="primary">🚀 立即更新並套用</button>
+      <button id="btnRestore" class="danger">↩️ 還原 2016 原版</button>
+      <button id="btnRefresh">🔄 重新整理</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>自動排程更新（/etc/crontab）</h2>
+    <div class="row">
+      <select id="schedSelect">
+        <option value="off">關閉自動更新</option>
+        <option value="weekly">每週日 04:00 自動更新</option>
+        <option value="monthly">每月 1 號 04:00 自動更新（推薦）</option>
+      </select>
+      <button id="btnSaveSched" class="primary">儲存排程</button>
+      <span id="schedText" class="sub"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>執行日誌（/var/log/geoip_updater.log）</h2>
+    <div id="logBox" class="log">載入中...</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var token = params.get("SynoToken") || "";
+  if (!token) {
+    try { token = window.parent.SYNO.SDS.Session.SynoToken || ""; } catch (e) {}
+  }
+
+  var banner = document.getElementById("banner");
+  var buttons = ["btnDryRun", "btnUpdate", "btnRestore", "btnRefresh", "btnSaveSched"].map(function (id) {
+    return document.getElementById(id);
+  });
+
+  function setBusy(busy, msg) {
+    buttons.forEach(function (b) { b.disabled = busy; });
+    if (msg) {
+      banner.className = "banner info";
+      banner.textContent = msg;
+    }
+  }
+
+  function showMsg(ok, text) {
+    banner.className = "banner " + (ok ? "ok" : "err");
+    banner.textContent = text;
+  }
+
+  function getModeAndCountries() {
+    var mode = document.querySelector('input[name="mode"]:checked').value;
+    var countries = document.getElementById("ccInput").value.trim().toUpperCase();
+    return { mode: mode, countries: countries };
+  }
+
+  function callApi(data) {
+    var url = "geoip.cgi" + (token ? "?SynoToken=" + encodeURIComponent(token) : "");
+    var headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    if (token) headers["X-SYNO-TOKEN"] = token;
+    var body = new URLSearchParams(data).toString();
+    return fetch(url, { method: "POST", credentials: "same-origin", headers: headers, body: body })
+      .then(function (r) { return r.json(); });
+  }
+
+  function loadStatus() {
+    setBusy(true);
+    callApi({ action: "status" }).then(function (res) {
+      setBusy(false);
+      if (!res || !res.ok) {
+        showMsg(false, "讀取狀態失敗：" + (res && res.error ? res.error : "未知錯誤"));
+        return;
+      }
+      document.getElementById("stInstalled").textContent = res.installed_countries_count;
+      document.getElementById("stUpdated").textContent = res.updated_countries_count;
+      document.getElementById("stBackup").textContent = res.backup_count;
+      var tw = res.focus && res.focus.TW;
+      document.getElementById("stTw").textContent = tw ? (tw.entries + " 筆") : "-";
+
+      var rules = res.active_rules || [];
+      if (rules.length) {
+        document.getElementById("rulesBox").textContent = rules.map(function (r) {
+          return r.chain + " #" + r.rule_num + " -> 國家: " + r.countries.join(", ");
+        }).join("\n") + (tw ? ("\nTW.iv4 更新時間：" + tw.mtime + " (" + tw.bytes + " bytes)") : "");
+      } else {
+        document.getElementById("rulesBox").textContent = "目前 iptables 中沒有啟用 GeoIP 國家規則。";
+      }
+
+      var sched = res.schedule && res.schedule.schedule ? res.schedule.schedule : "off";
+      if (sched === "off" || sched === "weekly" || sched === "monthly") {
+        document.getElementById("schedSelect").value = sched;
+      }
+      document.getElementById("schedText").textContent = res.schedule && res.schedule.line ? res.schedule.line : "目前未啟用自動排程";
+
+      var logEl = document.getElementById("logBox");
+      logEl.textContent = (res.logs && res.logs.length) ? res.logs.join("\n") : "(尚無執行紀錄)";
+      logEl.scrollTop = logEl.scrollHeight;
+    }).catch(function (e) {
+      setBusy(false);
+      showMsg(false, "連線錯誤：" + e);
+    });
+  }
+
+  document.getElementById("btnRefresh").onclick = loadStatus;
+
+  document.getElementById("btnDryRun").onclick = function () {
+    var mc = getModeAndCountries();
+    setBusy(true, "正在下載最新 GeoIP 清單並進行真實 Kernel 沙盒試載（約 5～15 秒）...");
+    callApi({ action: "dryrun", mode: mc.mode, countries: mc.countries }).then(function (res) {
+      setBusy(false);
+      if (res && res.ok) {
+        showMsg(true, "沙盒試載成功！來源：" + res.source + "，可更新 " + res.countries_ready + " 國（共 " + res.total_ranges + " 筆區間" + (res.tw_ranges ? "，其中 TW " + res.tw_ranges + " 筆" : "") + "）。正式檔案未變動。");
+      } else {
+        showMsg(false, "沙盒試載失敗：" + (res && res.error ? res.error : "未知錯誤"));
+      }
+      loadStatus();
+    }).catch(function (e) { setBusy(false); showMsg(false, "執行失敗：" + e); });
+  };
+
+  document.getElementById("btnUpdate").onclick = function () {
+    var mc = getModeAndCountries();
+    setBusy(true, "正在下載、Kernel 試載、備份並原地重載防火牆規則（約 5～15 秒）...");
+    callApi({ action: "update", mode: mc.mode, countries: mc.countries }).then(function (res) {
+      setBusy(false);
+      if (res && res.ok) {
+        showMsg(true, "更新成功！來源：" + res.source + "，已更新 " + res.countries_updated + " 國（共 " + res.total_ranges + " 筆區間），原地重載 " + res.reloaded_rules + " 條防火牆規則。");
+      } else {
+        showMsg(false, "更新失敗（已保持原狀）：" + (res && res.error ? res.error : "未知錯誤"));
+      }
+      loadStatus();
+    }).catch(function (e) { setBusy(false); showMsg(false, "執行失敗：" + e); });
+  };
+
+  document.getElementById("btnRestore").onclick = function () {
+    if (!confirm("確定要將所有已備份的 GeoIP 檔案還原為 2016 原廠版本，並重載防火牆規則嗎？")) return;
+    setBusy(true, "正在還原 2016 原廠 GeoIP 檔案並重載規則...");
+    callApi({ action: "restore" }).then(function (res) {
+      setBusy(false);
+      if (res && res.ok) {
+        showMsg(true, "已還原 " + res.restored + " 個原廠 .iv4 檔案，並原地重載 " + res.reloaded_rules + " 條規則。");
+      } else {
+        showMsg(false, "還原失敗：" + (res && res.error ? res.error : "未知錯誤"));
+      }
+      loadStatus();
+    }).catch(function (e) { setBusy(false); showMsg(false, "執行失敗：" + e); });
+  };
+
+  document.getElementById("btnSaveSched").onclick = function () {
+    var mc = getModeAndCountries();
+    var sched = document.getElementById("schedSelect").value;
+    setBusy(true, "正在更新 /etc/crontab 排程...");
+    callApi({ action: "schedule", schedule: sched, mode: mc.mode, countries: mc.countries }).then(function (res) {
+      setBusy(false);
+      if (res && res.ok) {
+        showMsg(true, "排程已儲存：" + sched);
+      } else {
+        showMsg(false, "排程更新失敗：" + (res && res.error ? res.error : "未知錯誤"));
+      }
+      loadStatus();
+    }).catch(function (e) { setBusy(false); showMsg(false, "執行失敗：" + e); });
+  };
+
+  loadStatus();
+})();
+</script>
+</body>
+</html>

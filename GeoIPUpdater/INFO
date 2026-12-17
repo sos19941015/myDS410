@@ -1,0 +1,12 @@
+package="GeoIPUpdater"
+version="1.0-0002"
+displayname="GeoIP Firewall Updater"
+arch="ppc853x"
+firmware="5.0-4378"
+maintainer="DS410-Custom"
+description="Safely update DS410 xt_geoip IPv4 country databases (all ~250 countries or selected countries) with Linux 2.6.32 kernel smoke-test, .orig-2016 backup/restore, in-place iptables reload, and scheduled auto-updates."
+dsmuidir="app"
+dsmappname="SYNO.SDS.GeoIPUpdater.Application"
+startable="no"
+reloadui="yes"
+extractsize=500

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MyDSFile (PWA)</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="images/icon_192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="loginView" class="login-wrap hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand">
+        <img src="images/icon_192.png" alt="MyDSFile">
+        <div>
+          <h1>MyDSFile</h1>
+          <p>DS410 跨平台 PWA（支援 HEIC 縮圖與 WASM 原圖）</p>
+        </div>
+      </div>
+      <label>帳號<input id="loginUser" type="text" autocomplete="username" required></label>
+      <label>密碼<input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary full">登入 NAS</button>
+      <div id="loginErr" class="err"></div>
+    </form>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <header class="topbar">
+      <div class="top-row">
+        <div class="title-area">
+          <span class="logo-dot"></span>
+          <strong>MyDSFile</strong>
+        </div>
+        <div class="top-actions">
+          <button id="btnViewMode" class="btn" title="切換檢視">網格</button>
+          <button id="btnMkdir" class="btn">+ 資料夾</button>
+          <label class="btn primary upload-btn">
+            上傳
+            <input id="fileInput" type="file" multiple hidden>
+          </label>
+          <button id="btnLogout" class="btn" title="登出">登出</button>
+        </div>
+      </div>
+      <div class="nav-row">
+        <div id="breadcrumbs" class="breadcrumbs"></div>
+        <input id="searchBox" class="search" type="search" placeholder="篩選目前資料夾...">
+      </div>
+    </header>
+
+    <div id="uploadBar" class="upload-bar hidden"></div>
+    <main id="fileContainer" class="file-grid"></main>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden">
+    <div class="lb-top">
+      <div id="lbTitle" class="lb-title"></div>
+      <div class="lb-actions">
+        <button id="lbPrev" class="btn">‹ 上一張</button>
+        <button id="lbNext" class="btn">下一張 ›</button>
+        <button id="lbSaveJpg" class="btn primary hidden">轉存 JPG</button>
+        <a id="lbDownload" class="btn" download>下載原檔</a>
+        <button id="lbClose" class="btn">關閉</button>
+      </div>
+    </div>
+    <div id="lbStage" class="lb-stage">
+      <div id="lbStatus" class="lb-status">載入中...</div>
+      <img id="lbImg" class="hidden" alt="">
+      <canvas id="lbCanvas" class="hidden"></canvas>
+      <video id="lbVideo" class="hidden" controls playsinline></video>
+    </div>
+  </div>
+
+  <script src="libheif-bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  ".url": {
+    "SYNO.SDS.MyDSFile.Application": {
+      "type": "url",
+      "allUsers": true,
+      "title": "MyDSFile (PWA)",
+      "icon": "images/icon_{0}.png",
+      "url": "/webman/3rdparty/MyDSFile/index.html"
+    }
+  }
+}
